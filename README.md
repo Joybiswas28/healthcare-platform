@@ -119,6 +119,7 @@ All paths below start with `/api/v1` unless noted. Money is always in **paisa** 
 | POST | `/prescriptions/{id}/revoke` | doctor | `{"reason": "..."}`. Prescriptions are never edited: revoke and issue a new one |
 | GET | `/prescriptions/{id}/medicine-plan` | patient | The running medicine reminders for it (or `null`) and a schedule read from its medicines |
 | PUT | `/prescriptions/{id}/medicine-plan` | patient | Start reminders: `start_date`, `times` (`morning`, `noon`, `night`), `sms`, and `items` (`index`, amounts for `morning`/`noon`/`night`, `days`). Replaces the running ones |
+| GET | `/follow-ups` | patient | Prescriptions with a follow-up date from a week ago on, soonest first, each with `follow_up_booked` |
 | GET | `/medicine-plans` | patient | Running reminders with today's doses and how many were taken |
 | POST | `/medicine-plans/{id}/doses` | patient | `{"index", "date", "slot", "taken"}`: tick off or untick a dose, today or earlier |
 | DELETE | `/medicine-plans/{id}` | patient | Stop the reminders |
@@ -222,6 +223,7 @@ All paths below start with `/api/v1` unless noted. Money is always in **paisa** 
 - Events such as bookings, consultation updates, offers, prescriptions, verification and withdrawals create in-app notifications. Important ones are also sent by SMS.
 - Notifications are written in the same transaction as the event. A background worker sends the SMS and retries up to 5 times.
 - Appointment reminders: another worker checks every minute and reminds the patient of a confirmed appointment twice, in the app and by SMS: the evening before (from 6 PM Dhaka time) and about 2 hours before the session starts. Each reminder is sent once; a booking made only shortly before skips the reminder that would follow its confirmation SMS.
+- Follow-ups: when a prescription has a follow-up date, the patient books it from the prescription (the doctor's page opens with the family member and the date picked). From 9 AM Dhaka time three days before the date, a worker reminds them once, in the app and by SMS, unless a serial or an online consultation with that doctor for the same person was booked after the prescription. Revoked prescriptions are not reminded.
 - Medicine reminders: a patient turns a prescription into a schedule. The dosage written as morning+noon+night (`1+0+1`, `1-0-1`, `½+0+½`, `1+1`) and the duration (`5 days`, `2 weeks`, `১ মাস`) are read for them; anything written another way they fill in. A worker checks every minute and reminds them during the hour after each of their times of day, listing only the doses not yet ticked off; by SMS too if they chose it. A reminder missed for longer (the server was down) is skipped, not sent late.
 - No SMS provider is connected yet, so SMS (including OTP codes) are written to the server log. In development, copy the OTP from there.
 - OTP rules: codes expire after 5 minutes. A number can get one code per minute and five per hour. A code is burned after 5 wrong attempts.

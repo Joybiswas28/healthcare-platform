@@ -112,6 +112,8 @@ func run() error {
 	go appointmentStore.RunReminders(ctx, log)
 	medicinePlans := medplan.NewStore(pool)
 	go medicinePlans.RunReminders(ctx, log)
+	prescriptionStore := prescription.NewStore(pool)
+	go prescriptionStore.RunFollowUpReminders(ctx, log)
 
 	hub := realtime.NewHub()
 	go realtime.Listen(ctx, pool, hub, log)
@@ -133,7 +135,7 @@ func run() error {
 			Pharmacies:    pharmacy.NewHandler(pharmacy.NewStore(pool, files, cfg.PharmacyCommissionBps), log),
 			Wallet:        wallet.NewHandler(walletStore, gateway, log),
 			Consultations: consultation.NewHandler(consultation.NewStore(pool, files), hub, log).WithICEServers(iceServers(cfg)),
-			Prescriptions: prescription.NewHandler(prescription.NewStore(pool), cfg.FrontendURL, log),
+			Prescriptions: prescription.NewHandler(prescriptionStore, cfg.FrontendURL, log),
 			Notifications: notify.NewHandler(notify.NewStore(pool), log),
 			SSLCommerz:    sslCallbacks,
 			DevRoutes:     !cfg.IsProduction() && gateway.Name() == wallet.ProviderDev,

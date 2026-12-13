@@ -149,3 +149,14 @@ func (h *Handler) Verify(w http.ResponseWriter, r *http.Request) {
 	}
 	httpx.JSON(w, http.StatusOK, v)
 }
+
+// GET /follow-ups: the patient's follow-up visits from a week ago on.
+func (h *Handler) FollowUps(w http.ResponseWriter, r *http.Request) {
+	p, _ := auth.FromContext(r.Context())
+	list, err := h.store.FollowUps(r.Context(), p.UserID)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"prescriptions": list})
+}

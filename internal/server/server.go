@@ -177,6 +177,7 @@ func NewRouter(d Deps) http.Handler {
 				r.Get("/prescriptions/{prescriptionID}/medicine-plan", d.MedicinePlans.ForPrescription)
 				r.Put("/prescriptions/{prescriptionID}/medicine-plan", d.MedicinePlans.Save)
 				r.Get("/medicine-plans", d.MedicinePlans.Running)
+				r.Get("/follow-ups", d.Prescriptions.FollowUps)
 				r.Post("/medicine-plans/{planID}/doses", d.MedicinePlans.MarkDose)
 				r.Delete("/medicine-plans/{planID}", d.MedicinePlans.Stop)
 

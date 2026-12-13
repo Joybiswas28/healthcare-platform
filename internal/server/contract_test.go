@@ -333,6 +333,7 @@ func TestResponsesMatchSpec(t *testing.T) {
 	}, 200)
 	c.call("GET", rxPlan, pt, nil, 200)
 	c.call("GET", api+"/medicine-plans", pt, nil, 200)
+	c.call("GET", api+"/follow-ups", pt, nil, 200)
 	c.call("POST", api+"/medicine-plans/"+str(plan, "id")+"/doses", pt, map[string]any{"index": 0, "date": today, "slot": "morning", "taken": true}, 200)
 	c.call("POST", api+"/medicine-plans/"+str(plan, "id")+"/doses", pt, map[string]any{"index": 0, "date": "2099-01-01", "slot": "morning", "taken": true}, 422)
 	c.call("DELETE", api+"/medicine-plans/"+str(plan, "id"), pt, nil, 204)

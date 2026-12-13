@@ -1365,6 +1365,21 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/MedicinePlan" }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/follow-ups:
+    get:
+      tags: [Prescriptions]
+      summary: "Patient: prescriptions with a follow-up date from a week ago onwards"
+      description: "Soonest first. Revoked prescriptions are left out. A reminder (notification and SMS) goes out from 9 AM three days before the date if nothing is booked with that doctor."
+      responses:
+        "200":
+          description: Follow-ups
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  prescriptions: { type: array, items: { $ref: "#/components/schemas/Prescription" } }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/medicine-plans:
     get:
       tags: [Medicine reminders]
@@ -3259,6 +3274,8 @@ components:
         investigations: { type: array, items: { type: string } }
         advice: { type: string, nullable: true }
         follow_up_date: { type: string, format: date, nullable: true }
+        follow_up_booked: { type: boolean, description: "A serial or online consultation with the same doctor for the same person was booked after this prescription" }
+        family_member_id: { type: string, format: uuid, nullable: true, description: "The family member the prescription is for; null for the account holder" }
         status: { type: string, enum: [issued, revoked] }
         revoked_reason: { type: string, nullable: true }
         issued_at: { type: string, format: date-time }

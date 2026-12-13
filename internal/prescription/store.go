@@ -64,6 +64,11 @@ type Prescription struct {
 	Investigations  []string   `json:"investigations"`
 	Advice          *string    `json:"advice"`
 	FollowUpDate    *string    `json:"follow_up_date"`
+	// Set when the prescription is for a family member of the patient's account.
+	FamilyMemberID *string `json:"family_member_id"`
+	// Something was booked with this doctor for the same person after the
+	// prescription: a serial or an online consultation.
+	FollowUpBooked bool `json:"follow_up_booked"`
 
 	Status        string     `json:"status"`
 	RevokedReason *string    `json:"revoked_reason"`
@@ -292,7 +297,7 @@ SELECT p.id, p.code, p.doctor_id, p.patient_id, p.consultation_id, p.appointment
        p.doctor_name, p.doctor_degrees, p.doctor_specialization, p.doctor_bmdc,
        p.patient_name, p.patient_age, p.patient_gender,
        p.chief_complaints, p.diagnosis, p.medicines, p.investigations, p.advice,
-       to_char(p.follow_up_date, 'YYYY-MM-DD'),
+       to_char(p.follow_up_date, 'YYYY-MM-DD'), ` + memberSQL + `, ` + followUpBookedSQL + `,
        p.status, p.revoked_reason, p.issued_at, p.revoked_at
 FROM prescriptions p`
 
@@ -302,7 +307,7 @@ func scan(row pgx.Row) (Prescription, error) {
 	err := row.Scan(&p.ID, &p.Code, &p.DoctorID, &p.PatientID, &p.ConsultationID, &p.AppointmentID,
 		&p.DoctorName, &p.DoctorDegrees, &p.DoctorSpecialization, &p.DoctorBMDC,
 		&p.PatientName, &p.PatientAge, &p.PatientGender,
-		&p.ChiefComplaints, &p.Diagnosis, &meds, &tests, &p.Advice, &p.FollowUpDate,
+		&p.ChiefComplaints, &p.Diagnosis, &meds, &tests, &p.Advice, &p.FollowUpDate, &p.FamilyMemberID, &p.FollowUpBooked,
 		&p.Status, &p.RevokedReason, &p.IssuedAt, &p.RevokedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Prescription{}, apperr.NotFound("prescription not found")
