@@ -20,6 +20,7 @@ import (
 	"healthcare-platform/internal/doctor"
 	"healthcare-platform/internal/family"
 	"healthcare-platform/internal/hospital"
+	"healthcare-platform/internal/medplan"
 	"healthcare-platform/internal/notify"
 	"healthcare-platform/internal/payment/sslcommerz"
 	"healthcare-platform/internal/pharmacy"
@@ -38,6 +39,7 @@ func fullRouter() http.Handler {
 		Doctors:       doctor.NewHandler(nil, log),
 		Family:        family.NewHandler(nil, log),
 		Records:       records.NewHandler(nil, log),
+		MedicinePlans: medplan.NewHandler(nil, log),
 		Appointments:  appointment.NewHandler(nil, log),
 		Wallet:        wallet.NewHandler(nil, nil, log),
 		Consultations: consultation.NewHandler(nil, nil, log),

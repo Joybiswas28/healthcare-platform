@@ -22,6 +22,7 @@ import (
 	"healthcare-platform/internal/doctor"
 	"healthcare-platform/internal/family"
 	"healthcare-platform/internal/hospital"
+	"healthcare-platform/internal/medplan"
 	"healthcare-platform/internal/notify"
 	"healthcare-platform/internal/payment/sslcommerz"
 	"healthcare-platform/internal/pharmacy"
@@ -40,6 +41,7 @@ type Deps struct {
 	Doctors       *doctor.Handler
 	Family        *family.Handler
 	Records       *records.Handler
+	MedicinePlans *medplan.Handler
 	Appointments  *appointment.Handler
 	Wallet        *wallet.Handler
 	Consultations *consultation.Handler
@@ -171,6 +173,12 @@ func NewRouter(d Deps) http.Handler {
 				r.Delete("/records/{recordID}", d.Records.Delete)
 				r.Post("/records/{recordID}/share", d.Records.Share)
 				r.Delete("/records/{recordID}/shares/{appointmentID}", d.Records.Unshare)
+
+				r.Get("/prescriptions/{prescriptionID}/medicine-plan", d.MedicinePlans.ForPrescription)
+				r.Put("/prescriptions/{prescriptionID}/medicine-plan", d.MedicinePlans.Save)
+				r.Get("/medicine-plans", d.MedicinePlans.Running)
+				r.Post("/medicine-plans/{planID}/doses", d.MedicinePlans.MarkDose)
+				r.Delete("/medicine-plans/{planID}", d.MedicinePlans.Stop)
 
 				r.Get("/wallet", d.Wallet.Wallet)
 				r.Get("/wallet/history", d.Wallet.History)

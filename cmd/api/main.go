@@ -18,6 +18,7 @@ import (
 	"healthcare-platform/internal/doctor"
 	"healthcare-platform/internal/family"
 	"healthcare-platform/internal/hospital"
+	"healthcare-platform/internal/medplan"
 	"healthcare-platform/internal/notify"
 	"healthcare-platform/internal/payment/sslcommerz"
 	"healthcare-platform/internal/pharmacy"
@@ -109,6 +110,8 @@ func run() error {
 	go expireTokensPeriodically(ctx, walletStore, log)
 	go notify.NewWorker(pool, sms, log).Run(ctx)
 	go appointmentStore.RunReminders(ctx, log)
+	medicinePlans := medplan.NewStore(pool)
+	go medicinePlans.RunReminders(ctx, log)
 
 	hub := realtime.NewHub()
 	go realtime.Listen(ctx, pool, hub, log)
@@ -116,14 +119,15 @@ func run() error {
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: server.NewRouter(server.Deps{
-			Log:          log,
-			DB:           pool,
-			Tokens:       tokens,
-			Auth:         auth.NewHandler(authSvc, otp, log).WithSessions(sessions),
-			Doctors:      doctor.NewHandler(doctorStore, log),
-			Family:       family.NewHandler(family.NewStore(pool), log),
-			Records:      records.NewHandler(records.NewStore(pool, files), log),
-			Appointments: appointment.NewHandler(appointmentStore, log),
+			Log:           log,
+			DB:            pool,
+			Tokens:        tokens,
+			Auth:          auth.NewHandler(authSvc, otp, log).WithSessions(sessions),
+			Doctors:       doctor.NewHandler(doctorStore, log),
+			Family:        family.NewHandler(family.NewStore(pool), log),
+			Records:       records.NewHandler(records.NewStore(pool, files), log),
+			MedicinePlans: medplan.NewHandler(medicinePlans, log),
+			Appointments:  appointment.NewHandler(appointmentStore, log),
 			Hospitals: hospital.NewHandler(hospital.NewStore(pool, doctorStore, files),
 				doctorStore, appointmentStore, log),
 			Pharmacies:    pharmacy.NewHandler(pharmacy.NewStore(pool, files, cfg.PharmacyCommissionBps), log),

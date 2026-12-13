@@ -31,6 +31,7 @@ tags:
   - name: Consultations
   - name: Concerns
   - name: Prescriptions
+  - name: Medicine reminders
   - name: Hospitals
   - name: Hospital management
   - name: Pharmacies
@@ -1330,6 +1331,82 @@ paths:
       responses:
         "200": { description: HTML page, content: { text/html: { schema: { type: string } } } }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/prescriptions/{prescriptionID}/medicine-plan:
+    get:
+      tags: [Medicine reminders]
+      summary: "Patient: the running reminders for this prescription, and a schedule read from it"
+      description: >-
+        The draft reads each medicine's dosage written as morning+noon+night ("1+0+1", "1-0-1", "½+0+½", "1+1")
+        and its duration ("5 days", "2 weeks", "১ মাস"). Medicines written another way have understood false,
+        and the patient chooses their times. plan is null until reminders are started.
+      parameters: [{ $ref: "#/components/parameters/prescriptionID" }]
+      responses:
+        "200":
+          description: Plan and draft
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [plan, draft]
+                properties:
+                  plan: { nullable: true, allOf: [{ $ref: "#/components/schemas/MedicinePlan" }] }
+                  draft: { $ref: "#/components/schemas/MedicinePlanDraft" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      tags: [Medicine reminders]
+      summary: "Patient: start reminders for this prescription (replaces the running ones)"
+      description: >-
+        The patient is reminded in the app at each time of day that has doses, during the hour after it, and by SMS
+        too when sms is true. Doses already ticked off are left out of the reminder.
+      parameters: [{ $ref: "#/components/parameters/prescriptionID" }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: "#/components/schemas/MedicinePlanInput" } } }
+      responses:
+        "200": { $ref: "#/components/responses/MedicinePlan" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/medicine-plans:
+    get:
+      tags: [Medicine reminders]
+      summary: "Patient: running medicine reminders, with today's doses"
+      responses:
+        "200":
+          description: Plans
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  plans: { type: array, items: { $ref: "#/components/schemas/MedicinePlan" } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/medicine-plans/{planID}:
+    delete:
+      tags: [Medicine reminders]
+      summary: "Patient: stop the reminders"
+      parameters: [{ $ref: "#/components/parameters/planID" }]
+      responses:
+        "204": { description: Stopped }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/medicine-plans/{planID}/doses:
+    post:
+      tags: [Medicine reminders]
+      summary: "Patient: tick off (or untick) a dose, today or earlier"
+      parameters: [{ $ref: "#/components/parameters/planID" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [index, date, slot, taken]
+              properties:
+                index: { type: integer, minimum: 0, description: The medicine's position on the prescription }
+                date: { type: string, format: date }
+                slot: { $ref: "#/components/schemas/MedicineSlot" }
+                taken: { type: boolean }
+      responses:
+        "200": { $ref: "#/components/responses/MedicinePlan" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/prescriptions/{prescriptionID}/revoke:
     post:
       tags: [Prescriptions]
@@ -2479,6 +2556,7 @@ components:
     concernID: { name: concernID, in: path, required: true, schema: { type: string, format: uuid } }
     offerID: { name: offerID, in: path, required: true, schema: { type: string, format: uuid } }
     prescriptionID: { name: prescriptionID, in: path, required: true, schema: { type: string, format: uuid } }
+    planID: { name: planID, in: path, required: true, schema: { type: string, format: uuid } }
     hospitalID: { name: hospitalID, in: path, required: true, schema: { type: string, format: uuid } }
     photoID: { name: photoID, in: path, required: true, schema: { type: string, format: uuid } }
     userID: { name: userID, in: path, required: true, schema: { type: string, format: uuid } }
@@ -2557,6 +2635,7 @@ components:
     Chamber: { description: Chamber, content: { application/json: { schema: { $ref: "#/components/schemas/Chamber" } } } }
     Schedule: { description: Schedule, content: { application/json: { schema: { $ref: "#/components/schemas/Schedule" } } } }
     Appointment: { description: Appointment, content: { application/json: { schema: { $ref: "#/components/schemas/Appointment" } } } }
+    MedicinePlan: { description: Medicine reminders, content: { application/json: { schema: { $ref: "#/components/schemas/MedicinePlan" } } } }
     Queue: { description: "Today's queue", content: { application/json: { schema: { $ref: "#/components/schemas/Queue" } } } }
     Payment: { description: Payment, content: { application/json: { schema: { $ref: "#/components/schemas/Payment" } } } }
     Consultation: { description: Consultation, content: { application/json: { schema: { $ref: "#/components/schemas/Consultation" } } } }
@@ -2815,6 +2894,109 @@ components:
             created_at: { type: string, format: date-time }
 
     # ---- appointments
+    MedicineSlot: { type: string, enum: [morning, noon, night] }
+    MedicineTimes:
+      type: object
+      required: [morning, noon, night]
+      description: Times of day, HH:MM, in order
+      properties:
+        morning: { type: string, example: "08:00" }
+        noon: { type: string, example: "14:00" }
+        night: { type: string, example: "21:00" }
+    MedicinePlanItem:
+      type: object
+      required: [index, name, strength, form, instructions, morning, noon, night, days, end_date]
+      properties:
+        index: { type: integer, description: Position on the prescription }
+        name: { type: string }
+        strength: { type: string }
+        form: { type: string }
+        instructions: { type: string }
+        morning: { type: string, description: "Amount (1, ½, 1½); empty for none" }
+        noon: { type: string }
+        night: { type: string }
+        days: { type: integer }
+        end_date: { type: string, format: date }
+    MedicinePlan:
+      type: object
+      required: [id, prescription_id, for_name, doctor_name, start_date, end_date, times, sms, stopped, items, today, due_so_far, taken_so_far]
+      properties:
+        id: { type: string, format: uuid }
+        prescription_id: { type: string, format: uuid }
+        for_name: { type: string, description: The patient named on the prescription }
+        doctor_name: { type: string }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        times: { $ref: "#/components/schemas/MedicineTimes" }
+        sms: { type: boolean }
+        stopped: { type: boolean, description: "Stopped or replaced, or the prescription was revoked" }
+        items: { type: array, items: { $ref: "#/components/schemas/MedicinePlanItem" } }
+        today:
+          type: array
+          description: "Today's doses by time of day; empty when the plan doesn't run today"
+          items:
+            type: object
+            required: [slot, time, doses]
+            properties:
+              slot: { $ref: "#/components/schemas/MedicineSlot" }
+              time: { type: string }
+              doses:
+                type: array
+                items:
+                  type: object
+                  required: [index, name, strength, amount, taken]
+                  properties:
+                    index: { type: integer }
+                    name: { type: string }
+                    strength: { type: string }
+                    amount: { type: string }
+                    taken: { type: boolean }
+        due_so_far: { type: integer, description: Doses due from the start until now }
+        taken_so_far: { type: integer, description: "Of those, how many were ticked off" }
+    MedicinePlanDraft:
+      type: object
+      required: [start_date, times, items]
+      properties:
+        start_date: { type: string, format: date }
+        times: { $ref: "#/components/schemas/MedicineTimes" }
+        items:
+          type: array
+          items:
+            type: object
+            required: [index, name, strength, form, dosage, duration, instructions, morning, noon, night, days, understood]
+            properties:
+              index: { type: integer }
+              name: { type: string }
+              strength: { type: string }
+              form: { type: string }
+              dosage: { type: string, description: As written on the prescription }
+              duration: { type: string }
+              instructions: { type: string }
+              morning: { type: string }
+              noon: { type: string }
+              night: { type: string }
+              days: { type: integer, description: "0 when the duration couldn't be read" }
+              understood: { type: boolean, description: The dosage read as a morning+noon+night schedule }
+    MedicinePlanInput:
+      type: object
+      required: [start_date, times, items]
+      properties:
+        start_date: { type: string, format: date, description: Up to 7 days back or 30 days ahead }
+        times: { $ref: "#/components/schemas/MedicineTimes" }
+        sms: { type: boolean, default: false, description: Also remind by SMS (each time of day costs one SMS) }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            required: [index, days]
+            properties:
+              index: { type: integer, minimum: 0 }
+              morning: { type: string, description: "1, ½, 1½ … or empty" }
+              noon: { type: string }
+              night: { type: string }
+              days: { type: integer, minimum: 1, maximum: 365 }
     Queue:
       type: object
       required: [schedule_id, date, start_time, end_time, started, now_serving, waiting, booked, minutes_per_patient, updated_at]

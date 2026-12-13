@@ -26,6 +26,7 @@ const (
 	KindAppointmentRescheduled = "appointment_rescheduled"
 	KindAppointmentReminder    = "appointment_reminder"
 	KindQueueTurn              = "queue_turn"
+	KindMedicineReminder       = "medicine_reminder"
 	KindHospitalVerification   = "hospital_verification"
 	KindHospitalInvitation     = "hospital_invitation"
 	KindHospitalStaffChange    = "hospital_staff_change"

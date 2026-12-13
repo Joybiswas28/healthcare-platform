@@ -25,6 +25,7 @@ import (
 	"healthcare-platform/internal/doctor"
 	"healthcare-platform/internal/family"
 	"healthcare-platform/internal/hospital"
+	"healthcare-platform/internal/medplan"
 	"healthcare-platform/internal/notify"
 	"healthcare-platform/internal/pharmacy"
 	"healthcare-platform/internal/platform/database/dbtest"
@@ -202,6 +203,7 @@ func TestResponsesMatchSpec(t *testing.T) {
 		Doctors:       doctor.NewHandler(ds, log),
 		Family:        family.NewHandler(family.NewStore(pool), log),
 		Records:       records.NewHandler(records.NewStore(pool, files), log),
+		MedicinePlans: medplan.NewHandler(medplan.NewStore(pool), log),
 		Appointments:  appointment.NewHandler(as, log),
 		Wallet:        wallet.NewHandler(ws, wallet.DevGateway{}, log),
 		Consultations: consultation.NewHandler(consultation.NewStore(pool, files), realtime.NewHub(), log),
@@ -320,6 +322,20 @@ func TestResponsesMatchSpec(t *testing.T) {
 	c.call("GET", api+"/prescriptions", pt, nil, 200)
 	c.call("GET", api+"/prescriptions/"+str(rx, "id"), pt, nil, 200)
 	c.call("GET", api+"/prescriptions/verify/"+str(rx, "code"), "", nil, 200)
+
+	// Medicine reminders from the prescription.
+	rxPlan := api + "/prescriptions/" + str(rx, "id") + "/medicine-plan"
+	c.call("GET", rxPlan, pt, nil, 200)
+	today := time.Now().In(appointment.Dhaka).Format(time.DateOnly)
+	plan := c.call("PUT", rxPlan, pt, map[string]any{
+		"start_date": today, "times": map[string]any{"morning": "08:00", "noon": "14:00", "night": "21:00"},
+		"items": []map[string]any{{"index": 0, "morning": "1", "noon": "1", "night": "1", "days": 5}},
+	}, 200)
+	c.call("GET", rxPlan, pt, nil, 200)
+	c.call("GET", api+"/medicine-plans", pt, nil, 200)
+	c.call("POST", api+"/medicine-plans/"+str(plan, "id")+"/doses", pt, map[string]any{"index": 0, "date": today, "slot": "morning", "taken": true}, 200)
+	c.call("POST", api+"/medicine-plans/"+str(plan, "id")+"/doses", pt, map[string]any{"index": 0, "date": "2099-01-01", "slot": "morning", "taken": true}, 422)
+	c.call("DELETE", api+"/medicine-plans/"+str(plan, "id"), pt, nil, 204)
 	c.call("GET", api+"/wallet/history", pt, nil, 200)
 
 	// Rating the doctor: once per finished visit, never for a cancelled one.
@@ -407,7 +423,6 @@ func TestResponsesMatchSpec(t *testing.T) {
 	c.call("GET", api+"/medicine-orders", pt, nil, 200)
 	c.call("GET", api+"/manage/pharmacies/"+phid+"/orders?status=active", pht, nil, 200)
 	c.call("GET", api+"/manage/pharmacies/"+phid+"/orders/"+oid, pht, nil, 200)
-	today := time.Now().In(appointment.Dhaka).Format(time.DateOnly)
 	c.call("GET", api+"/manage/pharmacies/"+phid+"/statement?from="+today+"&to="+today, pht, nil, 200)
 	c.call("GET", api+"/rider/orders", rt, nil, 200)
 	c.call("GET", api+"/rider/earnings", rt, nil, 200)
