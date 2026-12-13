@@ -3649,6 +3649,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Patient: prescriptions with a follow-up date from a week ago onwards
+         * @description Soonest first. Revoked prescriptions are left out. A reminder (notification and SMS) goes out from 9 AM three days before the date if nothing is booked with that doctor.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Follow-ups */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            prescriptions?: components["schemas"]["Prescription"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/medicine-plans": {
         parameters: {
             query?: never;
@@ -7466,6 +7508,13 @@ export interface components {
             advice?: string | null;
             /** Format: date */
             follow_up_date?: string | null;
+            /** @description A serial or online consultation with the same doctor for the same person was booked after this prescription */
+            follow_up_booked?: boolean;
+            /**
+             * Format: uuid
+             * @description The family member the prescription is for; null for the account holder
+             */
+            family_member_id?: string | null;
             /** @enum {string} */
             status?: "issued" | "revoked";
             revoked_reason?: string | null;

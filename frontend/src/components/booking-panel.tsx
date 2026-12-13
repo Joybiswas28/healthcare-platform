@@ -25,6 +25,20 @@ export function BookingPanel({ schedule, chamber }: { schedule: Schedule; chambe
   const [forMember, setForMember] = useState("");
   const family = useFamily(user?.role === "patient");
 
+  // A follow-up from a prescription opens the page with ?for=<member>&around=<date>:
+  // pick that person and the first session on or after the date.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const around = q.get("around") ?? "";
+    if (/^\d{4}-\d{2}-\d{2}$/.test(around)) {
+      const first = dates.find((d) => d >= around);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (first) setDate(first);
+    }
+    setForMember(q.get("for") ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     if (!date || !schedule.id) return;
     let cancelled = false;

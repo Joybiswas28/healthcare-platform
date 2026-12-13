@@ -7,12 +7,23 @@ import { RequireAuth } from "@/components/require-auth";
 import { TextArea } from "@/components/textarea";
 import { Alert, Button, Card, Field, Select, Spinner } from "@/components/ui";
 import { api, errorMessage, type Medicine, type PrescriptionInput } from "@/lib/api/client";
-import { prettyDate } from "@/lib/format";
+import { prettyDate, todayInDhaka } from "@/lib/format";
 import { T } from "@/components/t";
 import { useT } from "@/components/use-lang";
 
 const MAX_MEDICINES = 30;
 const MAX_INVESTIGATIONS = 20;
+
+const FOLLOW_UP_AFTER = [
+  { label: "After 7 days", days: 7 },
+  { label: "After 14 days", days: 14 },
+  { label: "After 1 month", days: 30 },
+];
+
+// "2026-11-17" + 7 -> "2026-11-24"
+function addDays(iso: string, days: number): string {
+  return new Date(Date.parse(iso) + days * 86_400_000).toISOString().slice(0, 10);
+}
 
 const EMPTY_MEDICINE: Medicine = { form: "Tab.", name: "", strength: "", dosage: "", duration: "", instructions: "" };
 
@@ -55,6 +66,7 @@ function Form({ source }: { source: Source }) {
   const [known, setKnown] = useState<{ age?: string; gender?: string }>({});
   const [medicines, setMedicines] = useState<Medicine[]>([{ ...EMPTY_MEDICINE }]);
   const [investigations, setInvestigations] = useState<string[]>([]);
+  const [followUp, setFollowUp] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -239,7 +251,37 @@ function Form({ source }: { source: Source }) {
 
       <Card className="space-y-4">
         <TextArea label="Advice" name="advice" rows={3} maxLength={2000} />
-        <Field label="Follow-up date (optional)" name="follow_up_date" type="date" />
+        <div className="space-y-2">
+          <Field
+            label="Follow-up date (optional)"
+            name="follow_up_date"
+            type="date"
+            min={todayInDhaka()}
+            value={followUp}
+            onChange={(e) => setFollowUp(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-2">
+            {FOLLOW_UP_AFTER.map(({ label, days }) => {
+              const d = addDays(todayInDhaka(), days);
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  onClick={() => setFollowUp(followUp === d ? "" : d)}
+                  aria-pressed={followUp === d}
+                  className={`rounded-full border px-3 py-1 text-xs ${
+                    followUp === d ? "border-teal-700 bg-teal-700 text-white" : "border-slate-300 bg-surface hover:border-teal-600"
+                  }`}
+                >
+                  <T>{label}</T>
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-slate-500">
+            <T>The patient can book it from the prescription and is reminded three days before if they haven&apos;t.</T>
+          </p>
+        </div>
       </Card>
 
       {error && <Alert>{error}</Alert>}

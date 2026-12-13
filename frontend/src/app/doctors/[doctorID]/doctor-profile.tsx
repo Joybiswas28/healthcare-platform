@@ -7,13 +7,23 @@ import { ChamberCard } from "@/components/chamber-card";
 import { LoadFailure, loadFailure } from "@/components/load-failure";
 import { DoctorReviewCard, Stars } from "@/components/rating";
 import { T } from "@/components/t";
-import { Badge, ButtonLink, Card, Spinner } from "@/components/ui";
+import { Alert, Badge, ButtonLink, Card, Spinner } from "@/components/ui";
 import { api, type PublicDoctor } from "@/lib/api/client";
+import { prettyDate } from "@/lib/format";
 
 export function DoctorProfile() {
   const { doctorID } = useParams<{ doctorID: string }>();
   const [doctor, setDoctor] = useState<PublicDoctor | null>(null);
   const [error, setError] = useState("");
+  // Booking a follow-up from a prescription: ?around=<date>&for=<member>.
+  const [followUp, setFollowUp] = useState<{ date: string; member: string } | null>(null);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const date = q.get("around") ?? "";
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date)) setFollowUp({ date, member: q.get("for") ?? "" });
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +49,14 @@ export function DoctorProfile() {
       <Link href="/doctors" className="text-sm text-teal-800 hover:underline">
         ← <T>Back to search</T>
       </Link>
+
+      {followUp && (
+        <Alert kind="info">
+          <T vars={{ date: prettyDate(followUp.date) }}>
+            {"Follow-up on {date}: pick a session below (the first date on or after it is chosen for you) or consult online."}
+          </T>
+        </Alert>
+      )}
 
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -66,7 +84,11 @@ export function DoctorProfile() {
             </div>
           </div>
           {doctor.consultation_enabled && (
-            <ButtonLink href={`/consultations/new?doctor=${doctor.user_id}`}>Consult online</ButtonLink>
+            <ButtonLink
+              href={`/consultations/new?doctor=${doctor.user_id}${followUp?.member ? `&for=${encodeURIComponent(followUp.member)}` : ""}`}
+            >
+              Consult online
+            </ButtonLink>
           )}
         </div>
         {doctor.bio && <p className="mt-4 whitespace-pre-line text-sm text-slate-700">{doctor.bio}</p>}

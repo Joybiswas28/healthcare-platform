@@ -2,6 +2,7 @@
 
 import { RequireAuth } from "@/components/require-auth";
 import { Container } from "@/components/ui";
+import { FollowUps } from "@/components/follow-ups";
 import { AppointmentList } from "./appointment-list";
 import { T } from "@/components/t";
 
@@ -12,7 +13,10 @@ export default function AppointmentsPage() {
       <RequireAuth>
         {(user) =>
           user.role === "patient" ? (
-            <AppointmentList />
+            <div className="space-y-6">
+              <FollowUps />
+              <AppointmentList />
+            </div>
           ) : (
             <p className="text-sm text-slate-600"><T>Appointments here are for patient accounts.</T></p>
           )

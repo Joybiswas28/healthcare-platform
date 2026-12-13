@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { MedicineList } from "@/components/prescription-view";
+import { followUpHref } from "@/components/follow-ups";
 import { PlanSetup } from "@/components/medicine-plan";
 import { RequireAuth } from "@/components/require-auth";
 import { TextArea } from "@/components/textarea";
@@ -11,7 +12,7 @@ import { LoadFailure, loadFailure } from "@/components/load-failure";
 import { Alert, Badge, Button, Card, Spinner } from "@/components/ui";
 import { useT } from "@/components/use-lang";
 import { api, errorMessage, type Prescription, type User } from "@/lib/api/client";
-import { dateTime, prettyDate } from "@/lib/format";
+import { dateTime, prettyDate, todayInDhaka } from "@/lib/format";
 import { T } from "@/components/t";
 
 export function PrescriptionDetail() {
@@ -111,6 +112,24 @@ function Detail({ user }: { user: User }) {
       </Card>
 
       {error && <Alert>{error}</Alert>}
+
+      {!isDoctor && !revoked && rx.follow_up_date && rx.follow_up_date >= todayInDhaka() && (
+        <Card className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-700">
+            {rx.follow_up_booked
+              ? t("Your follow-up with {doctor} is booked.", { doctor: rx.doctor_name ?? "" })
+              : t("{doctor} asked to see you again on {date}.", { doctor: rx.doctor_name ?? "", date: prettyDate(rx.follow_up_date ?? undefined) })}
+          </p>
+          {!rx.follow_up_booked && (
+            <Link
+              href={followUpHref(rx)}
+              className="inline-flex items-center rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 dark:hover:bg-teal-600"
+            >
+              <T>Book follow-up</T>
+            </Link>
+          )}
+        </Card>
+      )}
 
       {!isDoctor && !revoked && (rx.medicines ?? []).length > 0 && <PlanSetup prescriptionID={rx.id ?? prescriptionID} />}
 

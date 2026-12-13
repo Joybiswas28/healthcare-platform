@@ -14,12 +14,14 @@ import { tokens } from "@/lib/format";
 import { T } from "@/components/t";
 
 export function RequestForm() {
-  const doctorID = useSearchParams().get("doctor") ?? "";
+  const params = useSearchParams();
+  const doctorID = params.get("doctor") ?? "";
+  const member = params.get("for") ?? "";
   return (
     <RequireAuth>
       {(user) =>
         user.role === "patient" ? (
-          <Form doctorID={doctorID} me={user.name ?? ""} />
+          <Form doctorID={doctorID} member={member} me={user.name ?? ""} />
         ) : (
           <p className="text-sm text-slate-600"><T>Only patient accounts can request a consultation.</T></p>
         )
@@ -28,10 +30,11 @@ export function RequestForm() {
   );
 }
 
-function Form({ doctorID, me }: { doctorID: string; me: string }) {
+function Form({ doctorID, member, me }: { doctorID: string; member: string; me: string }) {
   const t = useT();
   const family = useFamily();
-  const [forMember, setForMember] = useState("");
+  // ?for= comes from booking a follow-up for a family member.
+  const [forMember, setForMember] = useState(member);
   const router = useRouter();
   const [doctor, setDoctor] = useState<PublicDoctor | null>(null);
   const [error, setError] = useState("");

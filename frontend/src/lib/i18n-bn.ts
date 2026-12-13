@@ -1211,4 +1211,22 @@ export const BN: Record<string, string> = {
   "Today's medicines from your prescriptions. Tick each one off when you take it.": "আপনার প্রেসক্রিপশনের আজকের ওষুধ। খাওয়ার পর প্রতিটিতে টিক দিন।",
   "Only patient accounts have medicine reminders.": "শুধু রোগীর অ্যাকাউন্টে ওষুধের রিমাইন্ডার থাকে।",
   "Get reminded morning, noon and night, and tick off each dose you take.": "সকাল, দুপুর, রাতে মনে করিয়ে দেওয়া হবে; প্রতিটি ডোজ খেয়ে টিক দিন।",
+  // follow-ups
+  "today": "আজ",
+  "tomorrow": "আগামীকাল",
+  "yesterday": "গতকাল",
+  "in {n} days": "{n} দিন পর",
+  "{n} days ago": "{n} দিন আগে",
+  "Follow-up visits": "ফলো-আপ ভিজিট",
+  "Booked": "বুক করা হয়েছে",
+  "Book follow-up": "ফলো-আপ বুক করুন",
+  "Your follow-up with {doctor} is booked.": "{doctor}-এর সাথে আপনার ফলো-আপ বুক করা হয়েছে।",
+  "{doctor} asked to see you again on {date}.": "{doctor} আপনাকে {date} আবার দেখাতে বলেছেন।",
+  "Follow-up on {date}: pick a session below (the first date on or after it is chosen for you) or consult online.":
+    "ফলো-আপ {date}: নিচে একটি সেশন বেছে নিন (ওই দিন বা তার পরের প্রথম তারিখটি বাছাই করা থাকবে), অথবা অনলাইনে পরামর্শ নিন।",
+  "After 7 days": "৭ দিন পর",
+  "After 14 days": "১৪ দিন পর",
+  "After 1 month": "১ মাস পর",
+  "The patient can book it from the prescription and is reminded three days before if they haven't.":
+    "রোগী প্রেসক্রিপশন থেকেই বুক করতে পারবেন; বুক না করলে তিন দিন আগে মনে করিয়ে দেওয়া হবে।",
 };
