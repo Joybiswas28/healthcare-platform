@@ -2,7 +2,7 @@ module healthcare-platform
 
 go 1.26.4
 
-toolchain go1.26.11
+toolchain go1.26.12
 
 require (
 	github.com/coder/websocket v1.8.15
