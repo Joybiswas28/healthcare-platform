@@ -34,6 +34,7 @@ import (
 	"healthcare-platform/internal/realtime"
 	"healthcare-platform/internal/records"
 	"healthcare-platform/internal/user"
+	"healthcare-platform/internal/vitals"
 	"healthcare-platform/internal/wallet"
 )
 
@@ -204,6 +205,7 @@ func TestResponsesMatchSpec(t *testing.T) {
 		Family:        family.NewHandler(family.NewStore(pool), log),
 		Records:       records.NewHandler(records.NewStore(pool, files), log),
 		MedicinePlans: medplan.NewHandler(medplan.NewStore(pool), log),
+		Vitals:        vitals.NewHandler(vitals.NewStore(pool), log),
 		Appointments:  appointment.NewHandler(as, log),
 		Wallet:        wallet.NewHandler(ws, wallet.DevGateway{}, log),
 		Consultations: consultation.NewHandler(consultation.NewStore(pool, files), realtime.NewHub(), log),
@@ -274,6 +276,14 @@ func TestResponsesMatchSpec(t *testing.T) {
 	c.call("POST", api+"/doctor/schedules/"+str(sc, "id")+"/queue/next", dt, nil, 409)
 	c.call("PUT", api+"/doctor/schedules/"+str(sc, "id")+"/queue", dt, map[string]any{"now_serving": 1}, 422)
 	c.call("GET", api+"/appointments/"+str(appt, "id")+"/queue", pt, nil, 200)
+	reading := c.call("POST", api+"/vitals", pt, map[string]any{"kind": "bp", "value": 135, "value2": 85}, 201)
+	c.call("POST", api+"/vitals", pt, map[string]any{"kind": "sugar", "value": 6.1, "sugar_context": "fasting"}, 201)
+	c.call("POST", api+"/vitals", pt, map[string]any{"kind": "bp", "value": 135}, 422)
+	c.call("GET", api+"/vitals?kind=bp&days=30", pt, nil, 200)
+	c.call("GET", api+"/appointments/"+str(appt, "id")+"/vitals", dt, nil, 200)
+	c.call("PUT", api+"/appointments/"+str(appt, "id")+"/vitals-share", pt, map[string]any{"shared": true}, 200)
+	c.call("GET", api+"/appointments/"+str(appt, "id")+"/vitals", dt, nil, 200)
+	c.call("DELETE", api+"/vitals/"+str(reading, "id"), pt, nil, 204)
 	c.call("POST", api+"/appointments/"+str(appt, "id")+"/cancel", pt, nil, 200)
 
 	// Family: book for a child alongside the parent, then edit and remove the child.
@@ -305,6 +315,8 @@ func TestResponsesMatchSpec(t *testing.T) {
 	cons := c.call("POST", api+"/consultations", pt, map[string]any{"doctor_id": doctorID, "subject": "Fever for 3 days", "description": "High fever since Saturday with body ache."}, 201)
 	cid := str(cons, "id")
 	c.call("POST", api+"/consultations/"+cid+"/accept", dt, nil, 200)
+	c.call("PUT", api+"/consultations/"+cid+"/vitals-share", pt, map[string]any{"shared": true}, 200)
+	c.call("GET", api+"/consultations/"+cid+"/vitals", dt, nil, 200)
 	c.call("POST", api+"/consultations/"+cid+"/confirm", pt, nil, 200)
 	c.call("POST", api+"/consultations/"+cid+"/messages", pt, map[string]any{"body": "Temperature is 102F"}, 201)
 	c.call("GET", api+"/consultations/"+cid+"/messages", dt, nil, 200)

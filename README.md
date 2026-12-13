@@ -25,6 +25,7 @@ internal/
   realtime/           in-process hub fed by PostgreSQL LISTEN/NOTIFY
   prescription/       digital prescriptions, printable page, public verification
   medplan/            medicine reminders from prescriptions, doses taken
+  vitals/             health tracking: blood pressure, sugar, weight, pulse; sharing with doctors
   notify/             in-app notifications, SMS outbox and worker
   payment/sslcommerz/ SSLCommerz checkout, validation and callbacks
   server/             HTTP routes and middleware
@@ -233,6 +234,7 @@ All paths below start with `/api/v1` unless noted. Money is always in **paisa** 
 - A patient can add up to 10 family members (`/family`) and book appointments or consultations for them; the doctor sees the member's name, relation and age, and prescriptions are issued in the member's name. Medicine requests can be for a family member too: pharmacies see only the member's age and gender until the order, then the name; delivery still goes to the account holder, and riders don't see who the medicines are for.
 - Health records (`/records`): a patient uploads lab reports, scans, old prescriptions and similar (PDF, JPEG or PNG, up to 10 MB, 300 per account) for themself or a family member. Records are private.
 - Sharing: `POST /records/{id}/share` with `appointment_id` lets the doctor of that confirmed or completed appointment open the file (`GET /doctor/appointments/{id}/records`); access ends when the appointment is cancelled or the patient unshares. With `consultation_id` it sends a copy into the active consultation chat; that copy stays even if the record is deleted later.
+- Health tracking (`/vitals`): a patient logs blood pressure (mmHg), blood sugar (mmol/L, fasting, after a meal or random), weight (kg) and pulse for themself or a family member, up to 5000 readings. Each reading but weight gets a rough low/normal/high guide for adults (BP high from 140/90, low under 90/60; sugar low under 3.9, high from 7.0 fasting or 11.1 otherwise; pulse 50-100). `PUT /appointments/{id}/vitals-share` or `PUT /consultations/{id}/vitals-share` with `{"shared": true}` lets that visit's doctor see the last 180 days of the log of the person the visit is for (`GET /appointments/{id}/vitals`, `GET /consultations/{id}/vitals`): while the appointment is confirmed or completed, or once the consultation is accepted. The doctor's day list shows `vitals_shared`.
 
 ### Live chat (WebSocket)
 

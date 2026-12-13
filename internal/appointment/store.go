@@ -67,6 +67,7 @@ type Appointment struct {
 	AccountName      string  `json:"account_name"` // the account holder who booked
 
 	SharedRecordCount int       `json:"shared_record_count"` // health records the patient shared with the doctor
+	VitalsShared      bool      `json:"vitals_shared"`       // the patient shared their health log (BP, sugar...) with the doctor
 	HospitalID        *string   `json:"hospital_id"`
 	HospitalName      *string   `json:"hospital_name"`
 	Room              *string   `json:"room"`
@@ -181,7 +182,7 @@ SELECT a.id, a.ticket_code, a.status, to_char(a.appointment_date, 'YYYY-MM-DD'),
        a.patient_id, COALESCE(fm.name, pu.name), pu.phone, c.hospital_id, h.name, c.room,
        a.cancelled_by, a.cancel_reason, a.rescheduled_to, a.created_at,
        a.family_member_id, fm.relation, fm.gender, to_char(fm.birth_date, 'YYYY-MM-DD'), pu.name,
-       (SELECT count(*) FROM record_shares rs WHERE rs.appointment_id = a.id)
+       (SELECT count(*) FROM record_shares rs WHERE rs.appointment_id = a.id), a.vitals_shared_at IS NOT NULL
 FROM appointments a
 JOIN chamber_schedules s ON s.id = a.schedule_id
 JOIN chambers c          ON c.id = a.chamber_id
@@ -198,7 +199,7 @@ func scanAppointment(row pgx.Row) (Appointment, error) {
 		&a.PatientID, &a.PatientName, &a.PatientPhone, &a.HospitalID, &a.HospitalName, &a.Room,
 		&a.CancelledBy, &a.CancelReason, &a.RescheduledTo, &a.CreatedAt,
 		&a.FamilyMemberID, &a.Relation, &a.PatientGender, &a.PatientBirthDate, &a.AccountName,
-		&a.SharedRecordCount)
+		&a.SharedRecordCount, &a.VitalsShared)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Appointment{}, errAppointmentNotFound
 	}

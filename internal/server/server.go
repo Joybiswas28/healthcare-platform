@@ -30,6 +30,7 @@ import (
 	"healthcare-platform/internal/prescription"
 	"healthcare-platform/internal/records"
 	"healthcare-platform/internal/user"
+	"healthcare-platform/internal/vitals"
 	"healthcare-platform/internal/wallet"
 )
 
@@ -42,6 +43,7 @@ type Deps struct {
 	Family        *family.Handler
 	Records       *records.Handler
 	MedicinePlans *medplan.Handler
+	Vitals        *vitals.Handler
 	Appointments  *appointment.Handler
 	Wallet        *wallet.Handler
 	Consultations *consultation.Handler
@@ -181,6 +183,12 @@ func NewRouter(d Deps) http.Handler {
 				r.Post("/medicine-plans/{planID}/doses", d.MedicinePlans.MarkDose)
 				r.Delete("/medicine-plans/{planID}", d.MedicinePlans.Stop)
 
+				r.Get("/vitals", d.Vitals.List)
+				r.Post("/vitals", d.Vitals.Add)
+				r.Delete("/vitals/{readingID}", d.Vitals.Delete)
+				r.Put("/appointments/{appointmentID}/vitals-share", d.Vitals.ShareWithAppointment)
+				r.Put("/consultations/{consultationID}/vitals-share", d.Vitals.ShareWithConsultation)
+
 				r.Get("/wallet", d.Wallet.Wallet)
 				r.Get("/wallet/history", d.Wallet.History)
 				r.Post("/wallet/purchases", d.Wallet.StartPurchase)
@@ -268,6 +276,8 @@ func NewRouter(d Deps) http.Handler {
 				r.Get("/consultations/{consultationID}/call/events", c.CallEvents)
 				r.Get("/attachments/{attachmentID}", c.Download)
 				r.Get("/records/{recordID}/file", d.Records.File)
+				r.Get("/appointments/{appointmentID}/vitals", d.Vitals.ForAppointment)
+				r.Get("/consultations/{consultationID}/vitals", d.Vitals.ForConsultation)
 
 				// Public medical concerns
 				r.Get("/concerns", c.Concerns)

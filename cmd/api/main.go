@@ -30,6 +30,7 @@ import (
 	"healthcare-platform/internal/records"
 	"healthcare-platform/internal/server"
 	"healthcare-platform/internal/user"
+	"healthcare-platform/internal/vitals"
 	"healthcare-platform/internal/wallet"
 )
 
@@ -129,6 +130,7 @@ func run() error {
 			Family:        family.NewHandler(family.NewStore(pool), log),
 			Records:       records.NewHandler(records.NewStore(pool, files), log),
 			MedicinePlans: medplan.NewHandler(medicinePlans, log),
+			Vitals:        vitals.NewHandler(vitals.NewStore(pool), log),
 			Appointments:  appointment.NewHandler(appointmentStore, log),
 			Hospitals: hospital.NewHandler(hospital.NewStore(pool, doctorStore, files),
 				doctorStore, appointmentStore, log),

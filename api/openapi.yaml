@@ -25,6 +25,7 @@ tags:
   - name: Doctor (self)
   - name: Family
   - name: Health records
+  - name: Health tracking
   - name: Appointments
   - name: Wallet
   - name: Payments
@@ -356,6 +357,86 @@ paths:
                 type: object
                 properties:
                   records: { type: array, items: { $ref: "#/components/schemas/HealthRecord" } }
+        default: { $ref: "#/components/responses/Error" }
+
+  # ------------------------------------------------------------------ health tracking
+  /api/v1/vitals:
+    get:
+      tags: [Health tracking]
+      summary: "Patient: blood pressure, sugar, weight and pulse readings for one person, newest first"
+      parameters:
+        - { name: person, in: query, schema: { type: string }, description: "self (the default) or a family member's id" }
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/VitalKind" }, description: All kinds when absent }
+        - { name: days, in: query, schema: { type: integer, minimum: 1, maximum: 730, default: 730 }, description: How far back }
+      responses:
+        "200":
+          description: Readings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  readings: { type: array, items: { $ref: "#/components/schemas/VitalReading" } }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      tags: [Health tracking]
+      summary: "Patient: log a reading"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VitalInput" }
+      responses:
+        "201":
+          description: Reading
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VitalReading" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/vitals/{readingID}:
+    delete:
+      tags: [Health tracking]
+      summary: "Patient: delete a reading"
+      parameters:
+        - { name: readingID, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/appointments/{appointmentID}/vitals:
+    get:
+      tags: [Health tracking]
+      summary: "The health log of the person the appointment is for: the patient, or the doctor once shared"
+      description: "The doctor sees the last 180 days while the appointment is confirmed or completed; until it is shared, readings is empty."
+      parameters: [{ $ref: "#/components/parameters/appointmentID" }]
+      responses:
+        "200": { $ref: "#/components/responses/SharedVitals" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/appointments/{appointmentID}/vitals-share:
+    put:
+      tags: [Health tracking]
+      summary: "Patient: share the health log with the appointment's doctor, or stop sharing"
+      parameters: [{ $ref: "#/components/parameters/appointmentID" }]
+      requestBody: { $ref: "#/components/requestBodies/VitalsShare" }
+      responses:
+        "200": { $ref: "#/components/responses/SharedVitals" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/consultations/{consultationID}/vitals:
+    get:
+      tags: [Health tracking]
+      summary: "The health log of the person the consultation is for: the patient, or the doctor once shared"
+      description: "The doctor sees the last 180 days once they accept the consultation."
+      parameters: [{ $ref: "#/components/parameters/consultationID" }]
+      responses:
+        "200": { $ref: "#/components/responses/SharedVitals" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/consultations/{consultationID}/vitals-share:
+    put:
+      tags: [Health tracking]
+      summary: "Patient: share the health log with the consultation's doctor, or stop sharing"
+      parameters: [{ $ref: "#/components/parameters/consultationID" }]
+      requestBody: { $ref: "#/components/requestBodies/VitalsShare" }
+      responses:
+        "200": { $ref: "#/components/responses/SharedVitals" }
         default: { $ref: "#/components/responses/Error" }
 
   # ------------------------------------------------------------------ notifications
@@ -2581,6 +2662,15 @@ components:
     orderID: { name: orderID, in: path, required: true, schema: { type: string, format: uuid } }
 
   requestBodies:
+    VitalsShare:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [shared]
+            properties:
+              shared: { type: boolean }
     Reason:
       required: true
       content:
@@ -2651,6 +2741,7 @@ components:
     Schedule: { description: Schedule, content: { application/json: { schema: { $ref: "#/components/schemas/Schedule" } } } }
     Appointment: { description: Appointment, content: { application/json: { schema: { $ref: "#/components/schemas/Appointment" } } } }
     MedicinePlan: { description: Medicine reminders, content: { application/json: { schema: { $ref: "#/components/schemas/MedicinePlan" } } } }
+    SharedVitals: { description: Health log, content: { application/json: { schema: { $ref: "#/components/schemas/SharedVitals" } } } }
     Queue: { description: "Today's queue", content: { application/json: { schema: { $ref: "#/components/schemas/Queue" } } } }
     Payment: { description: Payment, content: { application/json: { schema: { $ref: "#/components/schemas/Payment" } } } }
     Consultation: { description: Consultation, content: { application/json: { schema: { $ref: "#/components/schemas/Consultation" } } } }
@@ -2834,6 +2925,36 @@ components:
     RecordKind:
       type: string
       enum: [lab_report, imaging, prescription, discharge, vaccination, other]
+    VitalKind: { type: string, enum: [bp, sugar, weight, pulse] }
+    VitalReading:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        family_member_id: { type: string, format: uuid, nullable: true }
+        kind: { $ref: "#/components/schemas/VitalKind" }
+        value: { type: number, description: "bp: systolic (mmHg); sugar: mmol/L; weight: kg; pulse: beats a minute" }
+        value2: { type: number, nullable: true, description: "bp: diastolic (mmHg)" }
+        sugar_context: { type: string, nullable: true, enum: [fasting, after_meal, random] }
+        measured_at: { type: string, format: date-time }
+        note: { type: string, nullable: true }
+        level: { type: string, nullable: true, enum: [low, normal, high], description: "A rough guide for adults; null for weight" }
+    VitalInput:
+      type: object
+      required: [kind, value]
+      properties:
+        family_member_id: { type: string, format: uuid, description: Whose reading; myself when absent }
+        kind: { $ref: "#/components/schemas/VitalKind" }
+        value: { type: number, description: "bp: systolic 50-260; sugar: 1-35 mmol/L; weight: 0.5-300 kg; pulse: 30-220" }
+        value2: { type: number, description: "bp only: diastolic 30-160, lower than systolic" }
+        sugar_context: { type: string, enum: [fasting, after_meal, random], description: "Sugar only; random when absent" }
+        measured_at: { type: string, format: date-time, description: "Default now; within the last 2 years" }
+        note: { type: string, maxLength: 300 }
+    SharedVitals:
+      type: object
+      properties:
+        shared: { type: boolean }
+        person_name: { type: string }
+        readings: { type: array, items: { $ref: "#/components/schemas/VitalReading" } }
     HealthRecord:
       type: object
       properties:
@@ -3071,6 +3192,7 @@ components:
         rescheduled_to: { type: string, format: uuid, nullable: true }
         created_at: { type: string, format: date-time }
         shared_record_count: { type: integer, description: Health records the patient shared with the doctor }
+        vitals_shared: { type: boolean, description: "The patient shared their health log (BP, sugar...) with the doctor" }
         family_member_id: { type: string, format: uuid, nullable: true, description: Set when it is for a family member; patient_name is then theirs }
         relation: { type: string, enum: [spouse, child, parent, sibling, other], nullable: true }
         patient_gender: { type: string, enum: [male, female, other], nullable: true }
