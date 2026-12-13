@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { MedicineList } from "@/components/prescription-view";
+import { PlanSetup } from "@/components/medicine-plan";
 import { RequireAuth } from "@/components/require-auth";
 import { TextArea } from "@/components/textarea";
 import { LoadFailure, loadFailure } from "@/components/load-failure";
@@ -110,6 +111,8 @@ function Detail({ user }: { user: User }) {
       </Card>
 
       {error && <Alert>{error}</Alert>}
+
+      {!isDoctor && !revoked && (rx.medicines ?? []).length > 0 && <PlanSetup prescriptionID={rx.id ?? prescriptionID} />}
 
       <div className="flex flex-wrap gap-2">
         {!revoked && (

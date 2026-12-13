@@ -21,6 +21,8 @@ export function notificationHref(kind: string | undefined, role: Role | undefine
       return "/consultations";
     case "offer_received":
       return "/concerns";
+    case "medicine_reminder":
+      return "/medicine-reminders";
     case "prescription_issued":
       return "/prescriptions";
     case "token_purchase_completed":

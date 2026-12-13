@@ -3582,6 +3582,191 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/prescriptions/{prescriptionID}/medicine-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Patient: the running reminders for this prescription, and a schedule read from it
+         * @description The draft reads each medicine's dosage written as morning+noon+night ("1+0+1", "1-0-1", "½+0+½", "1+1") and its duration ("5 days", "2 weeks", "১ মাস"). Medicines written another way have understood false, and the patient chooses their times. plan is null until reminders are started.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    prescriptionID: components["parameters"]["prescriptionID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Plan and draft */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plan: components["schemas"]["MedicinePlan"] | null;
+                            draft: components["schemas"]["MedicinePlanDraft"];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        /**
+         * Patient: start reminders for this prescription (replaces the running ones)
+         * @description The patient is reminded in the app at each time of day that has doses, during the hour after it, and by SMS too when sms is true. Doses already ticked off are left out of the reminder.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    prescriptionID: components["parameters"]["prescriptionID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["MedicinePlanInput"];
+                };
+            };
+            responses: {
+                200: components["responses"]["MedicinePlan"];
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medicine-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Patient: running medicine reminders, with today's doses */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Plans */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            plans?: components["schemas"]["MedicinePlan"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medicine-plans/{planID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Patient: stop the reminders */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    planID: components["parameters"]["planID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Stopped */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/medicine-plans/{planID}/doses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Patient: tick off (or untick) a dose, today or earlier */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    planID: components["parameters"]["planID"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @description The medicine's position on the prescription */
+                        index: number;
+                        /** Format: date */
+                        date: string;
+                        slot: components["schemas"]["MedicineSlot"];
+                        taken: boolean;
+                    };
+                };
+            };
+            responses: {
+                200: components["responses"]["MedicinePlan"];
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/prescriptions/{prescriptionID}/revoke": {
         parameters: {
             query?: never;
@@ -6823,6 +7008,109 @@ export interface components {
             /** Format: date-time */
             created_at?: string;
         };
+        /** @enum {string} */
+        MedicineSlot: "morning" | "noon" | "night";
+        /** @description Times of day, HH:MM, in order */
+        MedicineTimes: {
+            /** @example 08:00 */
+            morning: string;
+            /** @example 14:00 */
+            noon: string;
+            /** @example 21:00 */
+            night: string;
+        };
+        MedicinePlanItem: {
+            /** @description Position on the prescription */
+            index: number;
+            name: string;
+            strength: string;
+            form: string;
+            instructions: string;
+            /** @description Amount (1, ½, 1½); empty for none */
+            morning: string;
+            noon: string;
+            night: string;
+            days: number;
+            /** Format: date */
+            end_date: string;
+        };
+        MedicinePlan: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            prescription_id: string;
+            /** @description The patient named on the prescription */
+            for_name: string;
+            doctor_name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            times: components["schemas"]["MedicineTimes"];
+            sms: boolean;
+            /** @description Stopped or replaced, or the prescription was revoked */
+            stopped: boolean;
+            items: components["schemas"]["MedicinePlanItem"][];
+            /** @description Today's doses by time of day; empty when the plan doesn't run today */
+            today: {
+                slot: components["schemas"]["MedicineSlot"];
+                time: string;
+                doses: {
+                    index: number;
+                    name: string;
+                    strength: string;
+                    amount: string;
+                    taken: boolean;
+                }[];
+            }[];
+            /** @description Doses due from the start until now */
+            due_so_far: number;
+            /** @description Of those, how many were ticked off */
+            taken_so_far: number;
+        };
+        MedicinePlanDraft: {
+            /** Format: date */
+            start_date: string;
+            times: components["schemas"]["MedicineTimes"];
+            items: {
+                index: number;
+                name: string;
+                strength: string;
+                form: string;
+                /** @description As written on the prescription */
+                dosage: string;
+                duration: string;
+                instructions: string;
+                morning: string;
+                noon: string;
+                night: string;
+                /** @description 0 when the duration couldn't be read */
+                days: number;
+                /** @description The dosage read as a morning+noon+night schedule */
+                understood: boolean;
+            }[];
+        };
+        MedicinePlanInput: {
+            /**
+             * Format: date
+             * @description Up to 7 days back or 30 days ahead
+             */
+            start_date: string;
+            times: components["schemas"]["MedicineTimes"];
+            /**
+             * @description Also remind by SMS (each time of day costs one SMS)
+             * @default false
+             */
+            sms: boolean;
+            items: {
+                index: number;
+                /** @description 1, ½, 1½ … or empty */
+                morning?: string;
+                noon?: string;
+                night?: string;
+                days: number;
+            }[];
+        };
         Queue: {
             /** Format: uuid */
             schedule_id: string;
@@ -7680,6 +7968,15 @@ export interface components {
                 "application/json": components["schemas"]["Appointment"];
             };
         };
+        /** @description Medicine reminders */
+        MedicinePlan: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["MedicinePlan"];
+            };
+        };
         /** @description Today's queue */
         Queue: {
             headers: {
@@ -7847,6 +8144,7 @@ export interface components {
         concernID: string;
         offerID: string;
         prescriptionID: string;
+        planID: string;
         hospitalID: string;
         photoID: string;
         userID: string;

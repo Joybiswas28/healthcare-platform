@@ -53,6 +53,7 @@ function Dashboard({ user }: { user: User }) {
           <Tile title="My appointments" body="Your serials and e-tickets. Cancel a booking if plans change." href="/appointments" cta="Open" primary />
           <Tile title="Online consultations" body="Chat with a doctor and share reports from home." href="/consultations" cta="Open" primary />
           <Tile title="Prescriptions" body="Every prescription doctors wrote for you. Print or save as PDF." href="/prescriptions" cta="Open" />
+          <Tile title="Medicine reminders" body="Get reminded morning, noon and night, and tick off each dose you take." href="/medicine-reminders" cta="Open" />
           <Tile title="Medicines" body="Send a prescription to nearby pharmacies, compare prices, get it delivered." href="/medicines" cta="Open" primary />
           <Tile title="Ask doctors" body="Post a concern anonymously and choose from doctors' offers." href="/concerns" cta="My concerns" />
           <Tile title="Tokens" body="Online consultations are paid with tokens. See your balance or buy more." href="/wallet" cta="Wallet" />
