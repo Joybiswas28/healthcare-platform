@@ -26,6 +26,9 @@ html:not([data-lang="bn"]) [data-l="bn"] {
   /* Header and footer: navy in both themes. */
   --color-chrome: #13294b;
   --color-chrome-line: #13294b;
+  /* Chart series (categorical slots 1 and 2), validated against the surface. */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
 }
 
 :root {
@@ -46,6 +49,8 @@ html:not([data-lang="bn"]) [data-l="bn"] {
   /* A shade deeper than the page, with a hairline so it still reads as a bar. */
   --color-chrome: #0a1730;
   --color-chrome-line: #22355a;
+  --color-series-1: #338ced;
+  --color-series-2: #e76624;
 
   --color-slate-50: #18233a;
   --color-slate-100: #1f2b42;

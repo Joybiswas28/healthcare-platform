@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ForMember } from "@/components/family";
 import { RatingForm, StarRow } from "@/components/rating";
 import { ShareWithAppointment } from "@/components/records";
+import { VitalsShare } from "@/components/vitals";
 import { LiveTurn } from "@/components/live-queue";
 import { Alert, Badge, Button, ButtonLink, Card, Spinner } from "@/components/ui";
 import { useT } from "@/components/use-lang";
@@ -171,7 +172,8 @@ export function AppointmentList() {
               )}
             </div>
             {sharing === a.id && a.id && (
-              <div className="mt-3 border-t border-slate-100 pt-3">
+              <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+                <VitalsShare visit={{ kind: "appointment", id: a.id }} />
                 <ShareWithAppointment appointmentID={a.id} />
               </div>
             )}

@@ -9,6 +9,7 @@ import { LoadFailure, loadFailure } from "@/components/load-failure";
 import { ForMember } from "@/components/family";
 import { RatingForm, StarRow } from "@/components/rating";
 import { SendToConsultation } from "@/components/records";
+import { SharedVitalsView, VitalsShare } from "@/components/vitals";
 import { Alert, ButtonLink, Card, Spinner } from "@/components/ui";
 import { PrescriptionList } from "@/app/prescriptions/prescription-list";
 import { useT } from "@/components/use-lang";
@@ -90,6 +91,15 @@ function Room({ user }: { user: User }) {
       </Card>
 
       {!asDoctor && c.status === "completed" && <RateConsultation consultation={c} />}
+
+      {c.id && !asDoctor && ["requested", "accepted", "active", "completed"].includes(c.status ?? "") && (
+        <Card>
+          <VitalsShare visit={{ kind: "consultation", id: c.id }} />
+        </Card>
+      )}
+      {c.id && asDoctor && ["accepted", "active", "completed"].includes(c.status ?? "") && (
+        <SharedVitalsView visit={{ kind: "consultation", id: c.id }} />
+      )}
 
       {c.status === "active" && c.id && (
         <VideoCall consultationID={c.id} otherName={(asDoctor ? c.patient_name : c.doctor_name) ?? ""} />

@@ -6,6 +6,7 @@ import { api, errorMessage, type Appointment } from "@/lib/api/client";
 import { clock, prettyDate, todayInDhaka } from "@/lib/format";
 import { ForMember } from "@/components/family";
 import { SharedRecords } from "@/components/records";
+import { SharedVitalsView } from "@/components/vitals";
 import { TodaysQueues } from "@/components/live-queue";
 import { T } from "@/components/t";
 import { useT } from "@/components/use-lang";
@@ -123,6 +124,9 @@ export function PatientDay() {
         </div>
         {a.id && (a.status === "confirmed" || a.status === "completed") && (
           <SharedRecords appointmentID={a.id} count={a.shared_record_count ?? 0} />
+        )}
+        {a.id && a.vitals_shared && (a.status === "confirmed" || a.status === "completed") && (
+          <SharedVitalsView visit={{ kind: "appointment", id: a.id }} />
         )}
       </Card>
     );

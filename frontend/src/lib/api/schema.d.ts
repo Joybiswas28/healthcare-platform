@@ -814,6 +814,244 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Patient: blood pressure, sugar, weight and pulse readings for one person, newest first */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description self (the default) or a family member's id */
+                    person?: string;
+                    /** @description All kinds when absent */
+                    kind?: components["schemas"]["VitalKind"];
+                    /** @description How far back */
+                    days?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Readings */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            readings?: components["schemas"]["VitalReading"][];
+                        };
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        /** Patient: log a reading */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["VitalInput"];
+                };
+            };
+            responses: {
+                /** @description Reading */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["VitalReading"];
+                    };
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/vitals/{readingID}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Patient: delete a reading */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    readingID: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Deleted */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                default: components["responses"]["Error"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{appointmentID}/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The health log of the person the appointment is for: the patient, or the doctor once shared
+         * @description The doctor sees the last 180 days while the appointment is confirmed or completed; until it is shared, readings is empty.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    appointmentID: components["parameters"]["appointmentID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["SharedVitals"];
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{appointmentID}/vitals-share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Patient: share the health log with the appointment's doctor, or stop sharing */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    appointmentID: components["parameters"]["appointmentID"];
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["VitalsShare"];
+            responses: {
+                200: components["responses"]["SharedVitals"];
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consultations/{consultationID}/vitals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The health log of the person the consultation is for: the patient, or the doctor once shared
+         * @description The doctor sees the last 180 days once they accept the consultation.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    consultationID: components["parameters"]["consultationID"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                200: components["responses"]["SharedVitals"];
+                default: components["responses"]["Error"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/consultations/{consultationID}/vitals-share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Patient: share the health log with the consultation's doctor, or stop sharing */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    consultationID: components["parameters"]["consultationID"];
+                };
+                cookie?: never;
+            };
+            requestBody: components["requestBodies"]["VitalsShare"];
+            responses: {
+                200: components["responses"]["SharedVitals"];
+                default: components["responses"]["Error"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -6967,6 +7205,57 @@ export interface components {
         };
         /** @enum {string} */
         RecordKind: "lab_report" | "imaging" | "prescription" | "discharge" | "vaccination" | "other";
+        /** @enum {string} */
+        VitalKind: "bp" | "sugar" | "weight" | "pulse";
+        VitalReading: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            family_member_id?: string | null;
+            kind?: components["schemas"]["VitalKind"];
+            /** @description bp: systolic (mmHg); sugar: mmol/L; weight: kg; pulse: beats a minute */
+            value?: number;
+            /** @description bp: diastolic (mmHg) */
+            value2?: number | null;
+            /** @enum {string|null} */
+            sugar_context?: "fasting" | "after_meal" | "random" | null;
+            /** Format: date-time */
+            measured_at?: string;
+            note?: string | null;
+            /**
+             * @description A rough guide for adults; null for weight
+             * @enum {string|null}
+             */
+            level?: "low" | "normal" | "high" | null;
+        };
+        VitalInput: {
+            /**
+             * Format: uuid
+             * @description Whose reading; myself when absent
+             */
+            family_member_id?: string;
+            kind: components["schemas"]["VitalKind"];
+            /** @description bp: systolic 50-260; sugar: 1-35 mmol/L; weight: 0.5-300 kg; pulse: 30-220 */
+            value: number;
+            /** @description bp only: diastolic 30-160, lower than systolic */
+            value2?: number;
+            /**
+             * @description Sugar only; random when absent
+             * @enum {string}
+             */
+            sugar_context?: "fasting" | "after_meal" | "random";
+            /**
+             * Format: date-time
+             * @description Default now; within the last 2 years
+             */
+            measured_at?: string;
+            note?: string;
+        };
+        SharedVitals: {
+            shared?: boolean;
+            person_name?: string;
+            readings?: components["schemas"]["VitalReading"][];
+        };
         HealthRecord: {
             /** Format: uuid */
             id?: string;
@@ -7231,6 +7520,8 @@ export interface components {
             created_at?: string;
             /** @description Health records the patient shared with the doctor */
             shared_record_count?: number;
+            /** @description The patient shared their health log (BP, sugar...) with the doctor */
+            vitals_shared?: boolean;
             /**
              * Format: uuid
              * @description Set when it is for a family member; patient_name is then theirs
@@ -8026,6 +8317,15 @@ export interface components {
                 "application/json": components["schemas"]["MedicinePlan"];
             };
         };
+        /** @description Health log */
+        SharedVitals: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["SharedVitals"];
+            };
+        };
         /** @description Today's queue */
         Queue: {
             headers: {
@@ -8203,6 +8503,13 @@ export interface components {
         orderID: string;
     };
     requestBodies: {
+        VitalsShare: {
+            content: {
+                "application/json": {
+                    shared: boolean;
+                };
+            };
+        };
         Reason: {
             content: {
                 "application/json": {
